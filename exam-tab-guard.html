@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Online Test — Tab Switch Guard</title>
+  <style>
+    :root {
+      --bg: #080B12;
+      --card: #101522;
+      --border: #2A3347;
+      --text: #F5F7FF;
+      --muted: #9BA4B5;
+      --primary: #648BFF;
+      --warning: #FBBF24;
+      --danger: #FF5449;
+      --success: #34D399;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+    }
+    .card {
+      width: 100%;
+      max-width: 640px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px;
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    h1 { margin: 0; font-size: 22px; }
+    .badge {
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: #161D2F;
+    }
+    .badge.warn { color: var(--warning); border-color: var(--warning); }
+    .badge.danger { color: var(--danger); border-color: var(--danger); }
+    .badge.ok { color: var(--success); border-color: var(--success); }
+    .question { margin-bottom: 20px; }
+    .question p { margin: 0 0 10px; font-weight: 600; }
+    label { display: block; margin: 6px 0; color: var(--muted); cursor: pointer; }
+    button {
+      padding: 12px 20px;
+      border: none;
+      border-radius: 10px;
+      background: var(--primary);
+      color: #080B12;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .result {
+      margin-top: 18px;
+      padding: 14px;
+      border-radius: 10px;
+      background: #161D2F;
+      border: 1px solid var(--border);
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <div class="header">
+      <h1>Online Assessment</h1>
+      <span id="switch-badge" class="badge ok">Tab Switches: 0 / 2</span>
+    </div>
+
+    <form id="test-form">
+      <div class="question">
+        <p>1. Which HTML element is used for the largest heading?</p>
+        <label><input type="radio" name="q1" value="h1"> &lt;h1&gt;</label>
+        <label><input type="radio" name="q1" value="h6"> &lt;h6&gt;</label>
+        <label><input type="radio" name="q1" value="header"> &lt;header&gt;</label>
+      </div>
+
+      <div class="question">
+        <p>2. Which JavaScript event detects when a user switches browser tabs?</p>
+        <label><input type="radio" name="q2" value="visibilitychange"> visibilitychange</label>
+        <label><input type="radio" name="q2" value="resize"> resize</label>
+        <label><input type="radio" name="q2" value="scroll"> scroll</label>
+      </div>
+
+      <button id="submit-btn" type="submit">Submit Test</button>
+    </form>
+
+    <div id="result-box" class="result" role="status"></div>
+  </main>
+
+  <script>
+    (function () {
+      const MAX_SWITCHES = 2;
+      let switchCount = 0;
+      let isSubmitted = false;
+
+      const form = document.getElementById('test-form');
+      const badge = document.getElementById('switch-badge');
+      const submitBtn = document.getElementById('submit-btn');
+      const resultBox = document.getElementById('result-box');
+
+      function finalizeSubmission(reason) {
+        if (isSubmitted) return;
+        isSubmitted = true;
+
+        form.querySelectorAll('input, button').forEach(function (el) {
+          el.disabled = true;
+        });
+
+        submitBtn.textContent = 'Submitted';
+        resultBox.style.display = 'block';
+        resultBox.textContent = reason;
+      }
+
+      form.addEventListener('submit', function (event) {
+        event.preventDefault();
+        finalizeSubmission('Test submitted manually.');
+      });
+
+      document.addEventListener('visibilitychange', function () {
+        if (!document.hidden || isSubmitted) return;
+
+        switchCount += 1;
+        badge.textContent = 'Tab Switches: ' + switchCount + ' / ' + MAX_SWITCHES;
+
+        if (switchCount === 1) {
+          badge.className = 'badge warn';
+          alert('Warning (1st time): You switched tabs once! Switching more than 2 times will automatically submit your test.');
+        } else if (switchCount === 2) {
+          badge.className = 'badge warn';
+          alert('Warning (2nd time): You switched tabs a second time! One more tab switch will automatically submit your test.');
+        } else if (switchCount > MAX_SWITCHES) {
+          badge.className = 'badge danger';
+          alert('You switched tabs more than 2 times. Your test is being submitted automatically.');
+          finalizeSubmission('Test automatically submitted: exceeded maximum allowed tab switches (' + MAX_SWITCHES + ').');
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
